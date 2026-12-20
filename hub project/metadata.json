@@ -1,0 +1,6 @@
+{
+  "name": "HUB | Connect, Learn, Grow",
+  "description": "Full-stack community platform connecting students, professionals, entrepreneurs, and organizations for communities, internships, FYP collaboration, and accommodation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

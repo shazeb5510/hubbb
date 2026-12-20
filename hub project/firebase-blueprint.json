@@ -1,0 +1,391 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Firebase Auth UID." },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120, "description": "User display name." },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254, "description": "Verified account email address." },
+        "role": { "type": "string", "enum": ["Student", "Professional", "Entrepreneur", "Organization", "Admin"], "description": "Server/admin-controlled authorization role." },
+        "requestedRole": { "type": "string", "enum": ["Student", "Professional", "Entrepreneur", "Organization"], "description": "Role label chosen by the user at registration." },
+        "bio": { "type": "string", "maxLength": 500, "description": "Short personal bio." },
+        "universityOrOrg": { "type": "string", "maxLength": 160, "description": "University or organization name." },
+        "skills": { "type": "string", "maxLength": 300, "description": "Comma-separated skills." },
+        "isActive": { "type": "boolean", "description": "Whether the account is active." },
+        "isPremium": { "type": "boolean", "description": "Whether the user currently holds an active Premium subscription." },
+        "premiumPlan": { "type": "string", "maxLength": 80, "description": "Active Premium plan name (empty when Free)." },
+        "premiumBenefits": {
+          "type": "array",
+          "maxItems": 5,
+          "items": { "type": "string", "maxLength": 160 },
+          "description": "Active Premium profile benefits list."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["uid", "fullName", "email", "role", "requestedRole", "bio", "universityOrOrg", "skills", "isActive", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator grant entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "SeedMeta": {
+      "title": "SeedMeta",
+      "description": "Sentinel document recording one-time starter catalog initialization.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededBy", "createdAt"]
+    },
+    "Community": {
+      "title": "Community",
+      "description": "Public HUB community group.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["students", "career", "projects", "support"] },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 500, "pattern": "^https?://.+$" },
+        "isPublic": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "memberCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "description", "imageUrl", "isPublic", "authorId", "authorName", "memberCount", "createdAt", "updatedAt"]
+    },
+    "CommunityMembership": {
+      "title": "CommunityMembership",
+      "description": "Many-to-many membership linking a user and a community.",
+      "type": "object",
+      "properties": {
+        "communityId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "communityName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "communityCategory": { "type": "string", "enum": ["students", "career", "projects", "support"] },
+        "communityOwnerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Owner UID of the parent community for member-list access." },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Display name of the member who joined." },
+        "userEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254, "description": "Verified email of the member who joined." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["communityId", "communityName", "communityCategory", "userId", "createdAt"]
+    },
+    "Internship": {
+      "title": "Internship",
+      "description": "Public internship opportunity listing.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "company": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "type": { "type": "string", "enum": ["Remote", "On-site", "Hybrid"] },
+        "location": { "type": "string", "maxLength": 120 },
+        "stipend": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "imageUrl": { "type": "string", "maxLength": 500, "pattern": "^https?://.+$" },
+        "isPublic": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "company", "type", "location", "stipend", "description", "imageUrl", "isPublic", "authorId", "authorName", "createdAt", "updatedAt"]
+    },
+    "InternshipApplication": {
+      "title": "InternshipApplication",
+      "description": "Application submitted by a user for an internship, including optional CV metadata (uploaded file, shared link, or entered summary).",
+      "type": "object",
+      "properties": {
+        "internshipId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "internshipTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "company": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "internshipType": { "type": "string", "enum": ["Remote", "On-site", "Hybrid"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "applicantEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "coverNote": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "portfolioUrl": { "type": "string", "maxLength": 300 },
+        "cvUrl": { "type": "string", "maxLength": 500, "description": "Optional shared CV/resume URL (http/https)." },
+        "cvFileName": { "type": "string", "maxLength": 180, "description": "Original filename of the uploaded CV document." },
+        "cvMimeType": { "type": "string", "maxLength": 120, "description": "Validated MIME type of the uploaded CV document." },
+        "cvFileSize": { "type": "integer", "description": "Uploaded CV size in bytes (max 460800)." },
+        "hasCvFile": { "type": "boolean", "description": "True when a paired /cv/file document is stored." },
+        "cvSummary": { "type": "string", "maxLength": 3000, "description": "Optional entered/pasted CV highlights." },
+        "cvMethod": { "type": "string", "enum": ["none", "uploaded", "link", "text", "multiple"], "description": "How the applicant supplied their CV." },
+        "status": { "type": "string", "enum": ["Pending", "Reviewed", "Accepted", "Rejected"] },
+        "isPriority": { "type": "boolean", "description": "True when submitted by an active Premium member for priority review." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["internshipId", "internshipTitle", "company", "internshipType", "ownerId", "userId", "applicantName", "applicantEmail", "coverNote", "portfolioUrl", "status", "createdAt", "updatedAt"]
+    },
+    "ApplicationCvFile": {
+      "title": "ApplicationCvFile",
+      "description": "Isolated uploaded CV attachment (PDF, DOC, DOCX, TXT up to 450 KB) readable strictly by the applicant, internship owner, or Admin.",
+      "type": "object",
+      "properties": {
+        "applicationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "mimeType": { "type": "string", "enum": ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain"] },
+        "fileSize": { "type": "integer" },
+        "base64Data": { "type": "string", "minLength": 1, "maxLength": 620000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["applicationId", "userId", "ownerId", "fileName", "mimeType", "fileSize", "base64Data", "createdAt"]
+    },
+    "FypProject": {
+      "title": "FypProject",
+      "description": "Public final-year project idea without private contact PII.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["Business", "Web Development", "Artificial Intelligence", "Data Analytics", "Other"] },
+        "description": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "skills": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Open", "In Progress", "Completed"] },
+        "isPublic": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "description", "skills", "status", "isPublic", "authorId", "authorName", "createdAt", "updatedAt"]
+    },
+    "ProjectContact": {
+      "title": "ProjectContact",
+      "description": "Isolated private contact email for an FYP project (visible to owner, admin, or accepted collaborator).",
+      "type": "object",
+      "properties": {
+        "contactEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["contactEmail", "authorId", "createdAt", "updatedAt"]
+    },
+    "ProjectCollaboration": {
+      "title": "ProjectCollaboration",
+      "description": "Teammate collaboration request for an FYP project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "projectCategory": { "type": "string", "enum": ["Business", "Web Development", "Artificial Intelligence", "Data Analytics", "Other"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Pending", "Accepted", "Declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "projectTitle", "projectCategory", "ownerId", "userId", "senderName", "senderEmail", "message", "status", "createdAt", "updatedAt"]
+    },
+    "Accommodation": {
+      "title": "Accommodation",
+      "description": "Public student accommodation listing.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "city": { "type": "string", "maxLength": 80, "description": "City in Pakistan (e.g. Karachi, Lahore, Islamabad)." },
+        "area": { "type": "string", "minLength": 2, "maxLength": 120, "description": "Specific sub-area or neighborhood within the city." },
+        "type": { "type": "string", "enum": ["Hostel", "Shared Room", "Apartment"] },
+        "monthlyRent": { "type": "string", "maxLength": 80, "description": "Approximate PKR monthly rent range (Around PKR ...)." },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "imageUrl": { "type": "string", "maxLength": 500, "pattern": "^https?://.+$" },
+        "isPublic": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "area", "type", "monthlyRent", "description", "imageUrl", "isPublic", "authorId", "authorName", "createdAt", "updatedAt"]
+    },
+    "AccommodationInquiry": {
+      "title": "AccommodationInquiry",
+      "description": "Inquiry submitted by a user regarding an accommodation listing.",
+      "type": "object",
+      "properties": {
+        "accommodationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accommodationTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "city": { "type": "string", "maxLength": 80 },
+        "area": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "moveInDate": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["Pending", "Replied", "Closed"] },
+        "isPriority": { "type": "boolean", "description": "True when submitted by an active Premium member for priority review." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["accommodationId", "accommodationTitle", "area", "ownerId", "userId", "senderName", "senderEmail", "message", "moveInDate", "status", "createdAt", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "User's saved bookmark referencing a HUB listing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemType": { "type": "string", "enum": ["community", "internship", "project", "accommodation"] },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subtitle": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemType", "itemId", "title", "subtitle", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Private activity notification scoped to a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "refType": { "type": "string", "enum": ["application", "collaboration", "inquiry", "subscription", "system"] },
+        "refId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderId", "title", "body", "refType", "refId", "isRead", "createdAt"]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Private masked payment method metadata owned strictly by a user (never stores full card numbers, CVV, or PIN).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "methodType": { "type": "string", "enum": ["JazzCash", "EasyPaisa", "Mastercard", "Visa Card"] },
+        "brand": { "type": "string", "enum": ["JazzCash", "EasyPaisa", "Mastercard", "Visa Card"] },
+        "holderName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "last4": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "expMonth": { "type": "string", "maxLength": 2 },
+        "expYear": { "type": "string", "maxLength": 4 },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "methodType", "brand", "holderName", "label", "last4", "expMonth", "expYear", "isDefault", "createdAt", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Premium membership subscription checkout record with server-locked PKR pricing and Admin activation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "planId": { "type": "string", "enum": ["premium_monthly", "premium_yearly"] },
+        "planName": { "type": "string", "enum": ["Premium Monthly", "Premium Yearly"] },
+        "interval": { "type": "string", "enum": ["monthly", "yearly"] },
+        "amountPkr": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "paymentMethodId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentMethodSummary": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "billingMode": { "type": "string", "enum": ["sandbox", "stripe"] },
+        "referenceCode": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^HUB-SUB-[A-Z0-9]+$" },
+        "status": { "type": "string", "enum": ["Pending", "Active", "Cancelled", "Rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "userName", "planId", "planName", "interval", "amountPkr", "currency", "paymentMethodId", "paymentMethodSummary", "billingMode", "referenceCode", "status", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Dedicated payment transaction and receipt record linked to a Premium subscription.",
+      "type": "object",
+      "properties": {
+        "paymentId": { "type": "string", "minLength": 10, "maxLength": 64, "pattern": "^HUB-PAY-[A-Z0-9]+$" },
+        "subscriptionId": { "type": "string", "minLength": 10, "maxLength": 64, "pattern": "^HUB-SUB-[A-Z0-9]+$" },
+        "referenceCode": { "type": "string", "minLength": 10, "maxLength": 64, "pattern": "^HUB-SUB-[A-Z0-9]+$" },
+        "receiptNumber": { "type": "string", "minLength": 10, "maxLength": 64, "pattern": "^HUB-RCT-[A-Z0-9]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "planId": { "type": "string", "enum": ["premium_monthly", "premium_yearly"] },
+        "planName": { "type": "string", "enum": ["Premium Monthly", "Premium Yearly"] },
+        "amountPkr": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "provider": { "type": "string", "enum": ["JazzCash", "EasyPaisa", "Mastercard", "Visa Card"] },
+        "paymentMethodId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "maskedLast4": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "paymentMethodSummary": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "billingMode": { "type": "string", "enum": ["sandbox", "stripe"] },
+        "status": { "type": "string", "enum": ["Pending", "Completed", "Failed", "Refunded", "Cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paymentId", "subscriptionId", "referenceCode", "receiptNumber", "userId", "userEmail", "userName", "planId", "planName", "amountPkr", "currency", "provider", "paymentMethodId", "maskedLast4", "paymentMethodSummary", "billingMode", "status", "createdAt", "updatedAt"]
+    },
+    "EmailLog": {
+      "title": "EmailLog",
+      "description": "Immutable verification and confirmation email record for user submissions, CV deliveries, and status updates.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "minLength": 10, "maxLength": 64, "pattern": "^HUB-VER-[A-Z0-9]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "publisherEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "recipientEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "recipientRole": { "type": "string", "enum": ["user", "publisher"] },
+        "eventType": { "type": "string", "enum": ["internship_application", "internship_status", "project_shared", "project_collaboration", "project_status", "community_joined", "accommodation_inquiry", "accommodation_status"] },
+        "stage": { "type": "string", "enum": ["Received", "Processing", "Confirmed", "Declined"] },
+        "refType": { "type": "string", "enum": ["application", "collaboration", "inquiry", "community", "project"] },
+        "refId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingTitle": { "type": "string", "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "bodyText": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "hasCvAttachment": { "type": "boolean" },
+        "cvFileName": { "type": "string", "maxLength": 180 },
+        "cvUrl": { "type": "string", "maxLength": 500 },
+        "deliveryStatus": { "type": "string", "enum": ["Sent", "Queued", "Failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "userId", "actorId", "userEmail", "publisherEmail", "recipientEmail", "recipientRole", "eventType", "stage", "refType", "refId", "listingTitle", "subject", "bodyText", "hasCvAttachment", "cvFileName", "cvUrl", "deliveryStatus", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private user profiles and role records." },
+    "/users/{userId}/bookmarks/{bookmarkId}": { "schema": { "$ref": "#/entities/Bookmark" }, "description": "User-owned saved listings." },
+    "/users/{userId}/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "User-owned activity notifications." },
+    "/users/{userId}/paymentMethods/{methodId}": { "schema": { "$ref": "#/entities/PaymentMethod" }, "description": "Strictly owner-only masked payment method metadata (JazzCash, EasyPaisa, Mastercard, Visa Card)." },
+    "/admins/{userId}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Trusted administrator grant documents." },
+    "/meta/{docId}": { "schema": { "$ref": "#/entities/SeedMeta" }, "description": "One-time starter catalog sentinel metadata (seedStatus, premiumSeedStatus, projectsSeedStatus)." },
+    "/communities/{communityId}": { "schema": { "$ref": "#/entities/Community" }, "description": "Public communities catalog." },
+    "/communityMemberships/{membershipId}": { "schema": { "$ref": "#/entities/CommunityMembership" }, "description": "Community join records (ID: communityId_userId)." },
+    "/internships/{internshipId}": { "schema": { "$ref": "#/entities/Internship" }, "description": "Public internships catalog." },
+    "/premiumInternships/{internshipId}": { "schema": { "$ref": "#/entities/Internship" }, "description": "Premium-exclusive internships strictly visible to active Premium members and Admins." },
+    "/internshipApplications/{applicationId}": { "schema": { "$ref": "#/entities/InternshipApplication" }, "description": "Internship applications with optional CV metadata (ID: internshipId_userId)." },
+    "/internshipApplications/{applicationId}/cv/{docId}": { "schema": { "$ref": "#/entities/ApplicationCvFile" }, "description": "Isolated uploaded CV file attachment (docId: file), readable only by applicant, internship owner, or Admin." },
+    "/projects/{projectId}": { "schema": { "$ref": "#/entities/FypProject" }, "description": "Public FYP project ideas without contact PII." },
+    "/projects/{projectId}/private/{docId}": { "schema": { "$ref": "#/entities/ProjectContact" }, "description": "Isolated project contact email subcollection." },
+    "/projectCollaborations/{collabId}": { "schema": { "$ref": "#/entities/ProjectCollaboration" }, "description": "FYP collaboration requests (ID: projectId_userId)." },
+    "/accommodations/{accommodationId}": { "schema": { "$ref": "#/entities/Accommodation" }, "description": "Public student accommodation listings." },
+    "/accommodationInquiries/{inquiryId}": { "schema": { "$ref": "#/entities/AccommodationInquiry" }, "description": "Student accommodation inquiries." },
+    "/subscriptions/{subscriptionId}": { "schema": { "$ref": "#/entities/Subscription" }, "description": "Premium subscription checkout requests and billing history." },
+    "/payments/{paymentId}": { "schema": { "$ref": "#/entities/Payment" }, "description": "Dedicated payment transactions and receipt records (ID: HUB-PAY-...)." },
+    "/emailLogs/{logId}": { "schema": { "$ref": "#/entities/EmailLog" }, "description": "Immutable verification and confirmation email logs for users and the website publisher." }
+  }
+}

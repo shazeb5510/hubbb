@@ -1,0 +1,1134 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Reusable Primitives (Phases 3 & 4)
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNonEmptyStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 254 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidHttpUrl(val) {
+      return val is string && val.size() >= 8 && val.size() <= 500 && val.matches('^https?://.+$');
+    }
+
+    function isOptionalHttpUrl(val) {
+      return val is string && val.size() <= 300 && (val == '' || val.matches('^https?://.+$'));
+    }
+
+    function isOptionalLongHttpUrl(val) {
+      return val is string && val.size() <= 500 && (val == '' || val.matches('^https?://.+$'));
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'khanyousra2005@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isActiveUser() {
+      return isAdmin()
+        || (isVerified()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == true);
+    }
+
+    function isPublisher() {
+      return isAdmin()
+        || (isActiveUser()
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Professional', 'Entrepreneur', 'Organization', 'Admin']);
+    }
+
+    function hasPremiumFlag(userData) {
+      return 'isPremium' in userData && userData.isPremium == true;
+    }
+
+    function isPremiumUser() {
+      return isAdmin()
+        || (isActiveUser()
+          && hasPremiumFlag(get(/databases/$(database)/documents/users/$(request.auth.uid)).data));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Static checks only — zero DB reads, no resource.data)
+    // -------------------------------------------------------------------------
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'requestedRole', 'bio', 'universityOrOrg', 'skills', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'role', 'requestedRole', 'bio', 'universityOrOrg', 'skills', 'isActive', 'isPremium', 'premiumPlan', 'premiumBenefits', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isNonEmptyStr(data.fullName, 2, 120)
+        && isValidEmail(data.email)
+        && data.role in ['Student', 'Professional', 'Entrepreneur', 'Organization', 'Admin']
+        && data.requestedRole in ['Student', 'Professional', 'Entrepreneur', 'Organization']
+        && isBoundedStr(data.bio, 500)
+        && isBoundedStr(data.universityOrOrg, 160)
+        && isBoundedStr(data.skills, 300)
+        && data.isActive is bool
+        && (!('isPremium' in data) || data.isPremium is bool)
+        && (!('premiumPlan' in data) || isBoundedStr(data.premiumPlan, 80))
+        && (!('premiumBenefits' in data) || (data.premiumBenefits is list && data.premiumBenefits.size() <= 5))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSeedMeta(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'createdAt'])
+        && data.keys().hasOnly(['seeded', 'seededBy', 'createdAt'])
+        && data.seeded is bool
+        && data.seeded == true
+        && isValidId(data.seededBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunity(data) {
+      return data.keys().hasAll(['name', 'category', 'description', 'imageUrl', 'isPublic', 'authorId', 'authorName', 'memberCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'category', 'description', 'imageUrl', 'isPublic', 'authorId', 'authorName', 'memberCount', 'createdAt', 'updatedAt'])
+        && isNonEmptyStr(data.name, 2, 120)
+        && data.category in ['students', 'career', 'projects', 'support']
+        && isNonEmptyStr(data.description, 5, 1000)
+        && isValidHttpUrl(data.imageUrl)
+        && data.isPublic is bool
+        && isValidId(data.authorId)
+        && isNonEmptyStr(data.authorName, 1, 120)
+        && data.memberCount is int
+        && data.memberCount >= 0
+        && data.memberCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMembership(data) {
+      return data.keys().hasAll(['communityId', 'communityName', 'communityCategory', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['communityId', 'communityName', 'communityCategory', 'communityOwnerId', 'userId', 'userName', 'userEmail', 'createdAt'])
+        && isValidId(data.communityId)
+        && isNonEmptyStr(data.communityName, 1, 120)
+        && data.communityCategory in ['students', 'career', 'projects', 'support']
+        && (!('communityOwnerId' in data) || isValidId(data.communityOwnerId))
+        && isValidId(data.userId)
+        && (!('userName' in data) || isNonEmptyStr(data.userName, 1, 120))
+        && (!('userEmail' in data) || isValidEmail(data.userEmail))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInternship(data) {
+      return data.keys().hasAll(['title', 'company', 'type', 'location', 'stipend', 'description', 'imageUrl', 'isPublic', 'authorId', 'authorName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'company', 'type', 'location', 'stipend', 'description', 'imageUrl', 'isPublic', 'authorId', 'authorName', 'createdAt', 'updatedAt'])
+        && isNonEmptyStr(data.title, 2, 140)
+        && isNonEmptyStr(data.company, 2, 140)
+        && data.type in ['Remote', 'On-site', 'Hybrid']
+        && isBoundedStr(data.location, 120)
+        && isBoundedStr(data.stipend, 80)
+        && isNonEmptyStr(data.description, 5, 1500)
+        && isValidHttpUrl(data.imageUrl)
+        && data.isPublic is bool
+        && isValidId(data.authorId)
+        && isNonEmptyStr(data.authorName, 1, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll(['internshipId', 'internshipTitle', 'company', 'internshipType', 'ownerId', 'userId', 'applicantName', 'applicantEmail', 'coverNote', 'portfolioUrl', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['internshipId', 'internshipTitle', 'company', 'internshipType', 'ownerId', 'userId', 'applicantName', 'applicantEmail', 'coverNote', 'portfolioUrl', 'cvUrl', 'cvFileName', 'cvMimeType', 'cvFileSize', 'hasCvFile', 'cvSummary', 'cvMethod', 'status', 'isPriority', 'createdAt', 'updatedAt'])
+        && isValidId(data.internshipId)
+        && isNonEmptyStr(data.internshipTitle, 1, 140)
+        && isNonEmptyStr(data.company, 1, 140)
+        && data.internshipType in ['Remote', 'On-site', 'Hybrid']
+        && isValidId(data.ownerId)
+        && isValidId(data.userId)
+        && isNonEmptyStr(data.applicantName, 1, 120)
+        && isValidEmail(data.applicantEmail)
+        && isNonEmptyStr(data.coverNote, 5, 1500)
+        && isOptionalHttpUrl(data.portfolioUrl)
+        && (!('cvUrl' in data) || isOptionalLongHttpUrl(data.cvUrl))
+        && (!('cvFileName' in data) || isBoundedStr(data.cvFileName, 180))
+        && (!('cvMimeType' in data) || data.cvMimeType in ['', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'])
+        && (!('cvFileSize' in data) || (data.cvFileSize is int && data.cvFileSize >= 0 && data.cvFileSize <= 460800))
+        && (!('hasCvFile' in data) || data.hasCvFile is bool)
+        && (!('cvSummary' in data) || isBoundedStr(data.cvSummary, 3000))
+        && (!('cvMethod' in data) || data.cvMethod in ['none', 'uploaded', 'link', 'text', 'multiple'])
+        && data.status in ['Pending', 'Reviewed', 'Accepted', 'Rejected']
+        && (!('isPriority' in data) || data.isPriority is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCvFile(data) {
+      return data.keys().hasAll(['applicationId', 'userId', 'ownerId', 'fileName', 'mimeType', 'fileSize', 'base64Data', 'createdAt'])
+        && data.keys().hasOnly(['applicationId', 'userId', 'ownerId', 'fileName', 'mimeType', 'fileSize', 'base64Data', 'createdAt'])
+        && isValidId(data.applicationId)
+        && isValidId(data.userId)
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.fileName, 1, 180)
+        && data.mimeType in ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain']
+        && data.fileSize is int
+        && data.fileSize >= 1
+        && data.fileSize <= 460800
+        && data.base64Data is string
+        && data.base64Data.size() >= 1
+        && data.base64Data.size() <= 620000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['title', 'category', 'description', 'skills', 'status', 'isPublic', 'authorId', 'authorName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'description', 'skills', 'status', 'isPublic', 'authorId', 'authorName', 'createdAt', 'updatedAt'])
+        && isNonEmptyStr(data.title, 2, 160)
+        && data.category in ['Business', 'Web Development', 'Artificial Intelligence', 'Data Analytics', 'Other']
+        && isNonEmptyStr(data.description, 5, 2000)
+        && isNonEmptyStr(data.skills, 1, 300)
+        && data.status in ['Open', 'In Progress', 'Completed']
+        && data.isPublic is bool
+        && isValidId(data.authorId)
+        && isNonEmptyStr(data.authorName, 1, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectContact(data) {
+      return data.keys().hasAll(['contactEmail', 'authorId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['contactEmail', 'authorId', 'createdAt', 'updatedAt'])
+        && isValidEmail(data.contactEmail)
+        && isValidId(data.authorId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCollaboration(data) {
+      return data.keys().hasAll(['projectId', 'projectTitle', 'projectCategory', 'ownerId', 'userId', 'senderName', 'senderEmail', 'message', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['projectId', 'projectTitle', 'projectCategory', 'ownerId', 'userId', 'senderName', 'senderEmail', 'message', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.projectId)
+        && isNonEmptyStr(data.projectTitle, 1, 160)
+        && data.projectCategory in ['Business', 'Web Development', 'Artificial Intelligence', 'Data Analytics', 'Other']
+        && isValidId(data.ownerId)
+        && isValidId(data.userId)
+        && isNonEmptyStr(data.senderName, 1, 120)
+        && isValidEmail(data.senderEmail)
+        && isNonEmptyStr(data.message, 5, 1000)
+        && data.status in ['Pending', 'Accepted', 'Declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccommodation(data) {
+      return data.keys().hasAll(['title', 'area', 'type', 'monthlyRent', 'description', 'imageUrl', 'isPublic', 'authorId', 'authorName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'city', 'area', 'type', 'monthlyRent', 'facilities', 'contactInfo', 'description', 'imageUrl', 'isPublic', 'authorId', 'authorName', 'createdAt', 'updatedAt'])
+        && isNonEmptyStr(data.title, 2, 140)
+        && (!('city' in data) || isBoundedStr(data.city, 80))
+        && isNonEmptyStr(data.area, 2, 120)
+        && data.type in ['Hostel', 'Shared Room', 'Apartment']
+        && isBoundedStr(data.monthlyRent, 80)
+        && (!('facilities' in data) || isBoundedStr(data.facilities, 400))
+        && (!('contactInfo' in data) || isBoundedStr(data.contactInfo, 200))
+        && isNonEmptyStr(data.description, 5, 1500)
+        && isValidHttpUrl(data.imageUrl)
+        && data.isPublic is bool
+        && isValidId(data.authorId)
+        && isNonEmptyStr(data.authorName, 1, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['accommodationId', 'accommodationTitle', 'area', 'ownerId', 'userId', 'senderName', 'senderEmail', 'message', 'moveInDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['accommodationId', 'accommodationTitle', 'city', 'area', 'ownerId', 'userId', 'senderName', 'senderEmail', 'message', 'moveInDate', 'status', 'isPriority', 'createdAt', 'updatedAt'])
+        && isValidId(data.accommodationId)
+        && isNonEmptyStr(data.accommodationTitle, 1, 140)
+        && (!('city' in data) || isBoundedStr(data.city, 80))
+        && isNonEmptyStr(data.area, 1, 120)
+        && isValidId(data.ownerId)
+        && isValidId(data.userId)
+        && isNonEmptyStr(data.senderName, 1, 120)
+        && isValidEmail(data.senderEmail)
+        && isNonEmptyStr(data.message, 5, 1000)
+        && isBoundedStr(data.moveInDate, 30)
+        && data.status in ['Pending', 'Replied', 'Closed']
+        && (!('isPriority' in data) || data.isPriority is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['userId', 'itemType', 'itemId', 'title', 'subtitle', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'itemType', 'itemId', 'title', 'subtitle', 'createdAt'])
+        && isValidId(data.userId)
+        && data.itemType in ['community', 'internship', 'project', 'accommodation']
+        && isValidId(data.itemId)
+        && isNonEmptyStr(data.title, 1, 160)
+        && isBoundedStr(data.subtitle, 160)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'senderId', 'title', 'body', 'refType', 'refId', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'senderId', 'title', 'body', 'refType', 'refId', 'isRead', 'createdAt'])
+        && isValidId(data.userId)
+        && isValidId(data.senderId)
+        && isNonEmptyStr(data.title, 1, 160)
+        && isNonEmptyStr(data.body, 1, 500)
+        && data.refType in ['application', 'collaboration', 'inquiry', 'subscription', 'system']
+        && isValidId(data.refId)
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPaymentMethod(data) {
+      return data.keys().hasAll(['userId', 'methodType', 'brand', 'holderName', 'label', 'last4', 'expMonth', 'expYear', 'isDefault', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'methodType', 'brand', 'holderName', 'label', 'last4', 'expMonth', 'expYear', 'isDefault', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.methodType in ['JazzCash', 'EasyPaisa', 'Mastercard', 'Visa Card']
+        && data.brand in ['JazzCash', 'EasyPaisa', 'Mastercard', 'Visa Card']
+        && data.brand == data.methodType
+        && isNonEmptyStr(data.holderName, 2, 120)
+        && isNonEmptyStr(data.label, 1, 80)
+        && data.last4 is string
+        && data.last4.size() == 4
+        && data.last4.matches('^[0-9]{4}$')
+        && data.expMonth is string
+        && data.expMonth.size() <= 2
+        && (data.expMonth == '' || data.expMonth.matches('^(0[1-9]|1[0-2])$'))
+        && data.expYear is string
+        && data.expYear.size() <= 4
+        && (data.expYear == '' || data.expYear.matches('^20(2[6-9]|[3-4][0-9])$'))
+        && (!(data.methodType in ['Mastercard', 'Visa Card']) || (data.expMonth != '' && data.expYear != ''))
+        && data.isDefault is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscription(data) {
+      return data.keys().hasAll(['userId', 'userEmail', 'userName', 'planId', 'planName', 'interval', 'amountPkr', 'currency', 'paymentMethodId', 'paymentMethodSummary', 'billingMode', 'referenceCode', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userEmail', 'userName', 'planId', 'planName', 'interval', 'amountPkr', 'currency', 'paymentMethodId', 'paymentMethodSummary', 'billingMode', 'referenceCode', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidEmail(data.userEmail)
+        && isNonEmptyStr(data.userName, 1, 120)
+        && data.planId in ['premium_monthly', 'premium_yearly']
+        && data.planName in ['Premium Monthly', 'Premium Yearly']
+        && data.interval in ['monthly', 'yearly']
+        && data.amountPkr is int
+        && ((data.planId == 'premium_monthly' && data.planName == 'Premium Monthly' && data.interval == 'monthly' && data.amountPkr == 999)
+          || (data.planId == 'premium_yearly' && data.planName == 'Premium Yearly' && data.interval == 'yearly' && data.amountPkr == 7999))
+        && data.currency == 'PKR'
+        && isValidId(data.paymentMethodId)
+        && isNonEmptyStr(data.paymentMethodSummary, 1, 120)
+        && data.billingMode in ['sandbox', 'stripe']
+        && isNonEmptyStr(data.referenceCode, 6, 64)
+        && data.referenceCode.matches('^HUB-SUB-[A-Z0-9]+$')
+        && data.status in ['Pending', 'Active', 'Cancelled', 'Rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['paymentId', 'subscriptionId', 'referenceCode', 'receiptNumber', 'userId', 'userEmail', 'userName', 'planId', 'planName', 'amountPkr', 'currency', 'provider', 'paymentMethodId', 'maskedLast4', 'paymentMethodSummary', 'billingMode', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['paymentId', 'subscriptionId', 'referenceCode', 'receiptNumber', 'userId', 'userEmail', 'userName', 'planId', 'planName', 'amountPkr', 'currency', 'provider', 'paymentMethodId', 'maskedLast4', 'paymentMethodSummary', 'billingMode', 'status', 'createdAt', 'updatedAt'])
+        && isNonEmptyStr(data.paymentId, 10, 64)
+        && data.paymentId.matches('^HUB-PAY-[A-Z0-9]+$')
+        && isNonEmptyStr(data.subscriptionId, 10, 64)
+        && data.subscriptionId.matches('^HUB-SUB-[A-Z0-9]+$')
+        && data.referenceCode == data.subscriptionId
+        && isNonEmptyStr(data.receiptNumber, 10, 64)
+        && data.receiptNumber.matches('^HUB-RCT-[A-Z0-9]+$')
+        && isValidId(data.userId)
+        && isValidEmail(data.userEmail)
+        && isNonEmptyStr(data.userName, 1, 120)
+        && data.planId in ['premium_monthly', 'premium_yearly']
+        && data.planName in ['Premium Monthly', 'Premium Yearly']
+        && data.amountPkr is int
+        && ((data.planId == 'premium_monthly' && data.planName == 'Premium Monthly' && data.amountPkr == 999)
+          || (data.planId == 'premium_yearly' && data.planName == 'Premium Yearly' && data.amountPkr == 7999))
+        && data.currency == 'PKR'
+        && data.provider in ['JazzCash', 'EasyPaisa', 'Mastercard', 'Visa Card']
+        && isValidId(data.paymentMethodId)
+        && data.maskedLast4 is string
+        && data.maskedLast4.size() == 4
+        && data.maskedLast4.matches('^[0-9]{4}$')
+        && isNonEmptyStr(data.paymentMethodSummary, 1, 120)
+        && data.billingMode in ['sandbox', 'stripe']
+        && data.status in ['Pending', 'Completed', 'Failed', 'Refunded', 'Cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmailLog(data) {
+      return data.keys().hasAll(['referenceCode', 'userId', 'actorId', 'userEmail', 'publisherEmail', 'recipientEmail', 'recipientRole', 'eventType', 'stage', 'refType', 'refId', 'listingTitle', 'subject', 'bodyText', 'hasCvAttachment', 'cvFileName', 'cvUrl', 'deliveryStatus', 'createdAt'])
+        && data.keys().hasOnly(['referenceCode', 'userId', 'actorId', 'userEmail', 'publisherEmail', 'recipientEmail', 'recipientRole', 'eventType', 'stage', 'refType', 'refId', 'listingTitle', 'subject', 'bodyText', 'hasCvAttachment', 'cvFileName', 'cvUrl', 'deliveryStatus', 'createdAt'])
+        && isNonEmptyStr(data.referenceCode, 10, 64)
+        && data.referenceCode.matches('^HUB-VER-[A-Z0-9]+$')
+        && isValidId(data.userId)
+        && isValidId(data.actorId)
+        && isValidEmail(data.userEmail)
+        && isValidEmail(data.publisherEmail)
+        && isValidEmail(data.recipientEmail)
+        && data.recipientRole in ['user', 'publisher']
+        && data.eventType in ['internship_application', 'internship_status', 'project_shared', 'project_collaboration', 'project_status', 'community_joined', 'accommodation_inquiry', 'accommodation_status']
+        && data.stage in ['Received', 'Processing', 'Confirmed', 'Declined']
+        && data.refType in ['application', 'collaboration', 'inquiry', 'community', 'project']
+        && isValidId(data.refId)
+        && isBoundedStr(data.listingTitle, 160)
+        && isNonEmptyStr(data.subject, 3, 200)
+        && isNonEmptyStr(data.bodyText, 5, 4000)
+        && data.hasCvAttachment is bool
+        && isBoundedStr(data.cvFileName, 180)
+        && isOptionalLongHttpUrl(data.cvUrl)
+        && data.deliveryStatus in ['Sent', 'Queued', 'Failed']
+        && data.createdAt is timestamp;
+    }
+
+    function canSendRelatedNotification(targetUid, refType, refId) {
+      return (refType == 'application'
+          && existsAfter(/databases/$(database)/documents/internshipApplications/$(refId))
+          && ((getAfter(/databases/$(database)/documents/internshipApplications/$(refId)).data.userId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/internshipApplications/$(refId)).data.ownerId == targetUid)
+            || (getAfter(/databases/$(database)/documents/internshipApplications/$(refId)).data.ownerId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/internshipApplications/$(refId)).data.userId == targetUid)))
+        || (refType == 'collaboration'
+          && existsAfter(/databases/$(database)/documents/projectCollaborations/$(refId))
+          && ((getAfter(/databases/$(database)/documents/projectCollaborations/$(refId)).data.userId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/projectCollaborations/$(refId)).data.ownerId == targetUid)
+            || (getAfter(/databases/$(database)/documents/projectCollaborations/$(refId)).data.ownerId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/projectCollaborations/$(refId)).data.userId == targetUid)))
+        || (refType == 'inquiry'
+          && existsAfter(/databases/$(database)/documents/accommodationInquiries/$(refId))
+          && ((getAfter(/databases/$(database)/documents/accommodationInquiries/$(refId)).data.userId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/accommodationInquiries/$(refId)).data.ownerId == targetUid)
+            || (getAfter(/databases/$(database)/documents/accommodationInquiries/$(refId)).data.ownerId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/accommodationInquiries/$(refId)).data.userId == targetUid)));
+    }
+
+    // -------------------------------------------------------------------------
+    // /users/{userId} (PII strictly isolated)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && request.auth.token.email is string
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().isActive == true
+        && (!('isPremium' in incoming()) || incoming().isPremium == false)
+        && (!('premiumPlan' in incoming()) || incoming().premiumPlan == '')
+        && (!('premiumBenefits' in incoming()) || incoming().premiumBenefits.size() == 0)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().role in ['Student', 'Professional', 'Entrepreneur', 'Organization']
+            && incoming().role == incoming().requestedRole)
+          || (isBootstrappedAdmin() && incoming().role == 'Admin')
+        );
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'requestedRole', 'bio', 'universityOrOrg', 'skills', 'updatedAt']))
+          || (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['isPremium', 'premiumPlan', 'premiumBenefits', 'updatedAt'])
+            && 'isPremium' in incoming() && incoming().isPremium == false
+            && 'premiumPlan' in incoming() && incoming().premiumPlan == ''
+            && 'premiumBenefits' in incoming() && incoming().premiumBenefits.size() == 0)
+          || (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'isActive', 'isPremium', 'premiumPlan', 'premiumBenefits', 'fullName', 'requestedRole', 'bio', 'universityOrOrg', 'skills', 'updatedAt']))
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // /users/{userId}/bookmarks/{bookmarkId}
+      match /bookmarks/{bookmarkId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+        allow list: if isSignedIn() && existing().userId == request.auth.uid && isOwner(userId);
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(bookmarkId)
+          && isOwner(userId)
+          && isValidBookmark(incoming())
+          && incoming().userId == userId
+          && bookmarkId == incoming().itemType + '_' + incoming().itemId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      // /users/{userId}/notifications/{notificationId}
+      match /notifications/{notificationId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin()) && (isOwner(userId) || isAdmin());
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(notificationId)
+          && isValidNotification(incoming())
+          && incoming().userId == userId
+          && incoming().senderId == request.auth.uid
+          && incoming().isRead == false
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (isAdmin() || isOwner(userId) || canSendRelatedNotification(userId, incoming().refType, incoming().refId));
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(notificationId)
+          && isValidNotification(incoming())
+          && isOwner(userId)
+          && incoming().userId == existing().userId
+          && incoming().senderId == existing().senderId
+          && incoming().createdAt == existing().createdAt
+          && incoming().isRead == true
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+
+        allow delete: if isVerified() && isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+      }
+
+      // /users/{userId}/paymentMethods/{methodId} (Strictly owner-only; masked metadata only)
+      match /paymentMethods/{methodId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(methodId) && isOwner(userId);
+        allow list: if isSignedIn() && existing().userId == request.auth.uid && isOwner(userId);
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(methodId)
+          && isOwner(userId)
+          && isValidPaymentMethod(incoming())
+          && incoming().userId == userId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isActiveUser()
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(methodId)
+          && isOwner(userId)
+          && isValidPaymentMethod(incoming())
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['methodType', 'brand', 'holderName', 'label', 'last4', 'expMonth', 'expYear', 'isDefault', 'updatedAt']);
+
+        allow delete: if isVerified() && isValidId(userId) && isValidId(methodId) && isOwner(userId);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // /admins/{userId}
+    // -------------------------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && isAdmin() && existing().uid is string;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(userId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /meta/{docId} (One-time starter seed sentinel)
+    // -------------------------------------------------------------------------
+    match /meta/{docId} {
+      allow get: if isValidId(docId) && docId in ['seedStatus', 'premiumSeedStatus', 'projectsSeedStatus'] && (isAdmin() || (resource != null && existing().seeded == true));
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(docId)
+        && docId in ['seedStatus', 'premiumSeedStatus', 'projectsSeedStatus']
+        && isValidSeedMeta(incoming())
+        && incoming().seededBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(docId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /communities/{communityId} & /communityMemberships/{membershipId}
+    // -------------------------------------------------------------------------
+    match /communities/{communityId} {
+      allow get: if isValidId(communityId) && ((resource != null && existing().isPublic == true) || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(communityId)
+        && isValidCommunity(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().isPublic == true
+        && incoming().memberCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isPublisher();
+
+      allow update: if isVerified()
+        && isValidId(communityId)
+        && isValidCommunity(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Owner or Admin edits community details
+          ((existing().authorId == request.auth.uid || isAdmin())
+            && incoming().memberCount == existing().memberCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'description', 'imageUrl', 'updatedAt']))
+          // Action: Join community (atomic batch with membership create)
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt'])
+            && incoming().memberCount == existing().memberCount + 1
+            && !exists(/databases/$(database)/documents/communityMemberships/$(communityId + '_' + request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/communityMemberships/$(communityId + '_' + request.auth.uid)))
+        );
+
+      allow delete: if isVerified()
+        && isValidId(communityId)
+        && (isAdmin() || (resource != null && existing().authorId == request.auth.uid && isPublisher()));
+    }
+
+    match /communityMemberships/{membershipId} {
+      allow get: if isSignedIn() && isValidId(membershipId)
+        && ((resource != null && (existing().userId == request.auth.uid || ('communityOwnerId' in existing() && existing().communityOwnerId == request.auth.uid))) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || existing().communityOwnerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(membershipId)
+        && isValidMembership(incoming())
+        && incoming().userId == request.auth.uid
+        && (!('userEmail' in incoming()) || (request.auth.token.email is string && incoming().userEmail.lower() == request.auth.token.email.lower()))
+        && membershipId == incoming().communityId + '_' + request.auth.uid
+        && incoming().createdAt == request.time
+        && isActiveUser()
+        && exists(/databases/$(database)/documents/communities/$(incoming().communityId))
+        && (!('communityOwnerId' in incoming()) || get(/databases/$(database)/documents/communities/$(incoming().communityId)).data.authorId == incoming().communityOwnerId)
+        && getAfter(/databases/$(database)/documents/communities/$(incoming().communityId)).data.memberCount
+          == get(/databases/$(database)/documents/communities/$(incoming().communityId)).data.memberCount + 1;
+
+      allow update: if false;
+
+      allow delete: if isVerified() && isValidId(membershipId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /internships/{internshipId} & /internshipApplications/{applicationId}
+    // -------------------------------------------------------------------------
+    match /internships/{internshipId} {
+      allow get: if isValidId(internshipId) && ((resource != null && existing().isPublic == true) || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(internshipId)
+        && isValidInternship(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().isPublic == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isPublisher();
+
+      allow update: if isVerified()
+        && isValidId(internshipId)
+        && isValidInternship(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().authorId == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'company', 'type', 'location', 'stipend', 'description', 'imageUrl', 'updatedAt']);
+
+      allow delete: if isVerified()
+        && isValidId(internshipId)
+        && (isAdmin() || (resource != null && existing().authorId == request.auth.uid && isPublisher()));
+    }
+
+    match /premiumInternships/{internshipId} {
+      allow get: if isSignedIn() && isValidId(internshipId)
+        && ((resource != null && existing().isPublic == true && isPremiumUser()) || isAdmin());
+      allow list: if isSignedIn() && ((existing().isPublic == true && isPremiumUser()) || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(internshipId)
+        && isValidInternship(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().isPublic == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerified()
+        && isValidId(internshipId)
+        && isValidInternship(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'company', 'type', 'location', 'stipend', 'description', 'imageUrl', 'updatedAt']);
+
+      allow delete: if isVerified() && isValidId(internshipId) && isAdmin();
+    }
+
+    match /internshipApplications/{applicationId} {
+      allow get: if isSignedIn() && isValidId(applicationId)
+        && ((resource != null && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid)) || isAdmin());
+      allow list: if isSignedIn()
+        && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().userId == request.auth.uid
+        && request.auth.token.email is string
+        && incoming().applicantEmail.lower() == request.auth.token.email.lower()
+        && incoming().status == 'Pending'
+        && applicationId == incoming().internshipId + '_' + request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isActiveUser()
+        && (!('isPriority' in incoming()) || incoming().isPriority == false || isPremiumUser())
+        && (!('hasCvFile' in incoming()) || incoming().hasCvFile == false || existsAfter(/databases/$(database)/documents/internshipApplications/$(applicationId)/cv/file))
+        && (
+          (exists(/databases/$(database)/documents/internships/$(incoming().internshipId))
+            && get(/databases/$(database)/documents/internships/$(incoming().internshipId)).data.authorId == incoming().ownerId)
+          || (isPremiumUser()
+            && exists(/databases/$(database)/documents/premiumInternships/$(incoming().internshipId))
+            && get(/databases/$(database)/documents/premiumInternships/$(incoming().internshipId)).data.authorId == incoming().ownerId)
+        );
+
+      allow update: if isVerified()
+        && isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().internshipId == existing().internshipId
+        && incoming().ownerId == existing().ownerId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          isAdmin()
+          || (existing().ownerId == request.auth.uid
+            && !(existing().status in ['Accepted', 'Rejected']))
+        );
+
+      allow delete: if isVerified() && isValidId(applicationId) && isAdmin();
+
+      // Isolated private subcollection for uploaded CV files (base64, max 450 KB raw)
+      match /cv/{docId} {
+        allow get: if isSignedIn()
+          && isValidId(applicationId)
+          && isValidId(docId)
+          && docId == 'file'
+          && (
+            isAdmin()
+            || (exists(/databases/$(database)/documents/internshipApplications/$(applicationId))
+              && (get(/databases/$(database)/documents/internshipApplications/$(applicationId)).data.userId == request.auth.uid
+                || get(/databases/$(database)/documents/internshipApplications/$(applicationId)).data.ownerId == request.auth.uid))
+          );
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(applicationId)
+          && isValidId(docId)
+          && docId == 'file'
+          && isValidCvFile(incoming())
+          && incoming().applicationId == applicationId
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && isActiveUser()
+          && existsAfter(/databases/$(database)/documents/internshipApplications/$(applicationId))
+          && getAfter(/databases/$(database)/documents/internshipApplications/$(applicationId)).data.userId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/internshipApplications/$(applicationId)).data.ownerId == incoming().ownerId;
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(applicationId)
+          && isValidId(docId)
+          && docId == 'file'
+          && isAdmin();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // /projects/{projectId}, /projects/{projectId}/private/{docId}, /projectCollaborations
+    // -------------------------------------------------------------------------
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && ((resource != null && existing().isPublic == true) || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().status == 'Open'
+        && incoming().isPublic == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isActiveUser();
+
+      allow update: if isVerified()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'description', 'skills', 'status', 'updatedAt'])
+        && (
+          isAdmin()
+          || (existing().authorId == request.auth.uid && existing().status != 'Completed')
+        );
+
+      allow delete: if isVerified()
+        && isValidId(projectId)
+        && (isAdmin() || (resource != null && existing().authorId == request.auth.uid && isPublisher()));
+
+      // Split-collection PII isolation for project contactEmail
+      match /private/{docId} {
+        allow get: if isSignedIn()
+          && isValidId(projectId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && (
+            isAdmin()
+            || (resource != null && (
+              existing().authorId == request.auth.uid
+              || (exists(/databases/$(database)/documents/projectCollaborations/$(projectId + '_' + request.auth.uid))
+                && get(/databases/$(database)/documents/projectCollaborations/$(projectId + '_' + request.auth.uid)).data.status == 'Accepted')
+            ))
+          );
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(projectId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && isValidProjectContact(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/projects/$(projectId))
+          && getAfter(/databases/$(database)/documents/projects/$(projectId)).data.authorId == request.auth.uid;
+
+        allow update: if isVerified()
+          && isValidId(projectId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && isValidProjectContact(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (existing().authorId == request.auth.uid || isAdmin())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['contactEmail', 'updatedAt']);
+
+        allow delete: if isVerified()
+          && isValidId(projectId)
+          && isValidId(docId)
+          && (isAdmin() || (resource != null && existing().authorId == request.auth.uid && isPublisher()));
+      }
+    }
+
+    match /projectCollaborations/{collabId} {
+      allow get: if isSignedIn() && isValidId(collabId)
+        && ((resource != null && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid)) || isAdmin());
+      allow list: if isSignedIn()
+        && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(collabId)
+        && isValidCollaboration(incoming())
+        && incoming().userId == request.auth.uid
+        && request.auth.token.email is string
+        && incoming().senderEmail.lower() == request.auth.token.email.lower()
+        && incoming().status == 'Pending'
+        && incoming().ownerId != request.auth.uid
+        && collabId == incoming().projectId + '_' + request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isActiveUser()
+        && exists(/databases/$(database)/documents/projects/$(incoming().projectId))
+        && get(/databases/$(database)/documents/projects/$(incoming().projectId)).data.authorId == incoming().ownerId;
+
+      allow update: if isVerified()
+        && isValidId(collabId)
+        && isValidCollaboration(incoming())
+        && incoming().projectId == existing().projectId
+        && incoming().ownerId == existing().ownerId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          isAdmin()
+          || (existing().ownerId == request.auth.uid
+            && !(existing().status in ['Accepted', 'Declined']))
+        );
+
+      allow delete: if isVerified() && isValidId(collabId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /accommodations/{accommodationId} & /accommodationInquiries/{inquiryId}
+    // -------------------------------------------------------------------------
+    match /accommodations/{accommodationId} {
+      allow get: if isValidId(accommodationId) && ((resource != null && existing().isPublic == true) || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(accommodationId)
+        && isValidAccommodation(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().isPublic == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isPublisher();
+
+      allow update: if isVerified()
+        && isValidId(accommodationId)
+        && isValidAccommodation(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().authorId == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'city', 'area', 'type', 'monthlyRent', 'facilities', 'contactInfo', 'description', 'imageUrl', 'updatedAt']);
+
+      allow delete: if isVerified()
+        && isValidId(accommodationId)
+        && (isAdmin() || (resource != null && existing().authorId == request.auth.uid && isPublisher()));
+    }
+
+    match /accommodationInquiries/{inquiryId} {
+      allow get: if isSignedIn() && isValidId(inquiryId)
+        && ((resource != null && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid)) || isAdmin());
+      allow list: if isSignedIn()
+        && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().userId == request.auth.uid
+        && request.auth.token.email is string
+        && incoming().senderEmail.lower() == request.auth.token.email.lower()
+        && incoming().status == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isActiveUser()
+        && (!('isPriority' in incoming()) || incoming().isPriority == false || isPremiumUser())
+        && exists(/databases/$(database)/documents/accommodations/$(incoming().accommodationId))
+        && get(/databases/$(database)/documents/accommodations/$(incoming().accommodationId)).data.authorId == incoming().ownerId;
+
+      allow update: if isVerified()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().accommodationId == existing().accommodationId
+        && incoming().ownerId == existing().ownerId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          isAdmin()
+          || (existing().ownerId == request.auth.uid && existing().status != 'Closed')
+        );
+
+      allow delete: if isVerified() && isValidId(inquiryId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /subscriptions/{subscriptionId} (Server-locked PKR pricing, Admin activation)
+    // -------------------------------------------------------------------------
+    match /subscriptions/{subscriptionId} {
+      allow get: if isSignedIn() && isValidId(subscriptionId)
+        && ((resource != null && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(subscriptionId)
+        && isValidSubscription(incoming())
+        && subscriptionId == incoming().referenceCode
+        && incoming().userId == request.auth.uid
+        && request.auth.token.email is string
+        && incoming().userEmail.lower() == request.auth.token.email.lower()
+        && incoming().status == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isActiveUser()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/paymentMethods/$(incoming().paymentMethodId));
+
+      allow update: if isVerified()
+        && isValidId(subscriptionId)
+        && isValidSubscription(incoming())
+        && incoming().userId == existing().userId
+        && incoming().userEmail == existing().userEmail
+        && incoming().planId == existing().planId
+        && incoming().planName == existing().planName
+        && incoming().interval == existing().interval
+        && incoming().amountPkr == existing().amountPkr
+        && incoming().currency == existing().currency
+        && incoming().paymentMethodId == existing().paymentMethodId
+        && incoming().billingMode == existing().billingMode
+        && incoming().referenceCode == existing().referenceCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          isAdmin()
+          || (existing().userId == request.auth.uid
+            && existing().status in ['Pending', 'Active']
+            && incoming().status == 'Cancelled')
+        );
+
+      allow delete: if isVerified()
+        && isValidId(subscriptionId)
+        && (isAdmin() || (resource != null && existing().userId == request.auth.uid && existing().status == 'Pending'));
+    }
+
+    // -------------------------------------------------------------------------
+    // /payments/{paymentId} (Dedicated payment transaction & receipt ledger)
+    // -------------------------------------------------------------------------
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId)
+        && ((resource != null && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && paymentId == incoming().paymentId
+        && incoming().userId == request.auth.uid
+        && request.auth.token.email is string
+        && incoming().userEmail.lower() == request.auth.token.email.lower()
+        && incoming().status == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isActiveUser()
+        && existsAfter(/databases/$(database)/documents/subscriptions/$(incoming().subscriptionId))
+        && getAfter(/databases/$(database)/documents/subscriptions/$(incoming().subscriptionId)).data.userId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/subscriptions/$(incoming().subscriptionId)).data.planId == incoming().planId
+        && getAfter(/databases/$(database)/documents/subscriptions/$(incoming().subscriptionId)).data.amountPkr == incoming().amountPkr
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/paymentMethods/$(incoming().paymentMethodId))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)/paymentMethods/$(incoming().paymentMethodId)).data.methodType == incoming().provider
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)/paymentMethods/$(incoming().paymentMethodId)).data.last4 == incoming().maskedLast4;
+
+      allow update: if isVerified()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().paymentId == existing().paymentId
+        && incoming().subscriptionId == existing().subscriptionId
+        && incoming().referenceCode == existing().referenceCode
+        && incoming().receiptNumber == existing().receiptNumber
+        && incoming().userId == existing().userId
+        && incoming().userEmail == existing().userEmail
+        && incoming().planId == existing().planId
+        && incoming().planName == existing().planName
+        && incoming().amountPkr == existing().amountPkr
+        && incoming().currency == existing().currency
+        && incoming().provider == existing().provider
+        && incoming().paymentMethodId == existing().paymentMethodId
+        && incoming().maskedLast4 == existing().maskedLast4
+        && incoming().billingMode == existing().billingMode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          isAdmin()
+          || (existing().userId == request.auth.uid
+            && existing().status == 'Pending'
+            && incoming().status == 'Cancelled')
+        );
+
+      allow delete: if isVerified()
+        && isValidId(paymentId)
+        && (isAdmin() || (resource != null && existing().userId == request.auth.uid && existing().status == 'Pending'));
+    }
+
+    // -------------------------------------------------------------------------
+    // /emailLogs/{logId} (Immutable verification & confirmation email trail)
+    // -------------------------------------------------------------------------
+    match /emailLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId)
+        && ((resource != null && (existing().userId == request.auth.uid || existing().actorId == request.auth.uid)) || isAdmin());
+      allow list: if isSignedIn()
+        && (existing().userId == request.auth.uid || existing().actorId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidEmailLog(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && isActiveUser()
+        && (
+          isAdmin()
+          || (incoming().userId == request.auth.uid
+            && request.auth.token.email is string
+            && incoming().userEmail.lower() == request.auth.token.email.lower())
+          || canSendRelatedNotification(incoming().userId, incoming().refType, incoming().refId)
+        );
+
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(logId) && isAdmin();
+    }
+  }
+}

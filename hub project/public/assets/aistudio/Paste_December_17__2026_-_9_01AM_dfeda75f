@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HUB | Connect, Learn, Grow</title>
+
+    <style>
+        /* BASIC SETTINGS */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #172b4d;
+            line-height: 1.6;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        button, input, select, textarea {
+            font-family: Arial, sans-serif;
+            font-size: 15px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1150px;
+            margin: auto;
+        }
+
+        /* HEADER */
+        header {
+            background-color: #0b2545;
+            color: white;
+            padding: 15px 0;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        /* PROFESSIONAL HUB LOGO */
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-family: Arial, sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: white;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .logo-icon {
+            width: 43px;
+            height: 43px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #14b8a6, #0d9488);
+            border-radius: 12px;
+            color: #0b2545;
+            font-size: 25px;
+            font-weight: 900;
+            letter-spacing: -2px;
+            box-shadow: 0 3px 8px rgba(20, 184, 166, 0.18);
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1;
+        }
+
+        .logo-text span {
+            color: #14b8a6;
+        }
+
+        .logo-text small {
+            margin-top: 5px;
+            font-size: 9px;
+            font-weight: 500;
+            letter-spacing: 2.2px;
+            color: #cbd5e1;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .nav-links a {
+            color: white;
+            font-size: 14px;
+        }
+
+        .nav-links a:hover {
+            color: #14b8a6;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* BUTTONS */
+        .btn {
+            display: inline-block;
+            padding: 11px 19px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background-color: #14b8a6;
+            color: #062b38;
+        }
+
+        .btn-primary:hover {
+            background-color: #0f9f91;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid #14b8a6;
+            color: #14b8a6;
+        }
+
+        .btn-outline:hover {
+            background-color: #14b8a6;
+            color: #0b2545;
+        }
+
+        .btn-orange {
+            background-color: #f59e0b;
+            color: #172b4d;
+        }
+
+        /* HERO SECTION */
+        .hero {
+            min-height: 520px;
+            display: flex;
+            align-items: center;
+            color: white;
+            background:
+                linear-gradient(
+                    rgba(5, 24, 48, 0.78),
+                    rgba(5, 24, 48, 0.78)
+                ),
+                url("https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1800&q=85");
+            background-position: center;
+            background-size: cover;
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .hero-content {
+            max-width: 800px;
+            margin: auto;
+        }
+
+        .hero h1 {
+            font-size: 48px;
+            line-height: 1.2;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 span {
+            color: #14b8a6;
+        }
+
+        .hero p {
+            max-width: 680px;
+            margin: 0 auto 25px;
+            font-size: 18px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* GENERAL SECTIONS */
+        section {
+            padding: 65px 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .section-title h2 {
+            font-size: 32px;
+            margin-bottom: 8px;
+            color: #0b2545;
+        }
+
+        .section-title p {
+            color: #64748b;
+        }
+
+        /* CARDS */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #dce4ec;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .card img {
+            width: 100%;
+            height: 190px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .card-content {
+            padding: 22px;
+        }
+
+        .card h3 {
+            margin-bottom: 10px;
+            color: #0b2545;
+        }
+
+        .card p {
+            color: #64748b;
+            margin-bottom: 15px;
+        }
+
+        .card .btn {
+            margin-top: 5px;
+        }
+
+        /* PHOTO BANNER */
+        .photo-banner {
+            background:
+                linear-gradient(
+                    rgba(11, 37, 69, 0.82),
+                    rgba(11, 37, 69, 0.82)
+                ),
+                url("https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1600&q=85");
+            background-size: cover;
+            background-position: center;
+            color: white;
+            text-align: center;
+            padding: 75px 20px;
+        }
+
+        .photo-banner h2 {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .photo-banner p {
+            max-width: 700px;
+            margin: 0 auto 22px;
+        }
+
+        /* PAGE HEADERS */
+        .page-banner {
+            background:
+                linear-gradient(
+                    rgba(11, 37, 69, 0.83),
+                    rgba(11, 37, 69, 0.83)
+                ),
+                url("https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1600&q=85");
+            background-size: cover;
+            background-position: center;
+            color: white;
+            text-align: center;
+            padding: 65px 20px;
+        }
+
+        .page-banner h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .page-banner p {
+            max-width: 700px;
+            margin: auto;
+        }
+
+        /* FORMS */
+        .form-box {
+            background: white;
+            max-width: 750px;
+            margin: 30px auto;
+            padding: 28px;
+            border: 1px solid #dce4ec;
+            border-radius: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 7px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            background: white;
+        }
+
+        .form-group textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: 2px solid #14b8a6;
+            border-color: #14b8a6;
+        }
+
+        .search-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr auto;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .search-row input,
+        .search-row select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            background: white;
+        }
+
+        .message {
+            display: none;
+            padding: 12px;
+            margin-bottom: 18px;
+            border-radius: 5px;
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+            grid-column: 1 / -1;
+        }
+
+        /* ABOUT SECTION */
+        .about-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 35px;
+            align-items: center;
+        }
+
+        .about-layout img {
+            width: 100%;
+            height: 330px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .about-text h2 {
+            font-size: 30px;
+            margin-bottom: 15px;
+        }
+
+        .about-text p {
+            margin-bottom: 15px;
+            color: #52627a;
+        }
+
+        /* LOGIN AND SIGNUP MODALS */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            padding: 28px;
+            border-radius: 8px;
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 27px;
+            border: none;
+            background: none;
+            color: #64748b;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+        }
+
+        .modal-note {
+            margin-top: 15px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .modal-note button {
+            background: none;
+            border: none;
+            color: #0d9488;
+            font-weight: bold;
+        }
+
+        /* FOOTER */
+        footer {
+            background: #0b2545;
+            color: white;
+            padding: 35px 0;
+            text-align: center;
+        }
+
+        footer p {
+            margin: 6px 0;
+            color: #d5dfeb;
+        }
+
+        .footer-logo {
+            font-size: 25px;
+            font-weight: bold;
+            color: #14b8a6;
+            margin-bottom: 8px;
+        }
+
+        /* FOOTER LOGO ALIGNMENT */
+        .footer-brand {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        /* RESPONSIVE DESIGN */
+        @media (max-width: 950px) {
+            .navbar {
+                flex-wrap: wrap;
+            }
+
+            .nav-links {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .card-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 650px) {
+            .hero {
+                min-height: 450px;
+            }
+
+            .hero h1 {
+                font-size: 34px;
+            }
+
+            .hero p {
+                font-size: 16px;
+            }
+
+            .section-title h2 {
+                font-size: 27px;
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .about-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .search-row {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                gap: 12px;
+            }
+
+            .nav-links a {
+                font-size: 13px;
+            }
+
+            .header-buttons {
+                margin-left: auto;
+            }
+
+            .header-buttons .btn {
+                padding: 9px 11px;
+                font-size: 13px;
+            }
+
+            .page-banner h1 {
+                font-size: 30px;
+            }
+
+            .form-box {
+                padding: 20px;
+            }
+
+            .logo {
+                gap: 8px;
+                font-size: 25px;
+            }
+
+            .logo-icon {
+                width: 39px;
+                height: 39px;
+                font-size: 23px;
+            }
+
+            .logo-text small {
+                font-size: 8px;
+                letter-spacing: 1.7px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="container navbar">
+
+            <!-- NEW PROFESSIONAL LOGO -->
+            <a href="#home" class="logo" aria-label="HUB Home">
+                <span class="logo-icon">H</span>
+
+                <span class="logo-text">
+                    <span>HUB.</span>
+                    <small>CONNECT • GROW</small>
+                </span>
+            </a>
+
+            <nav class="nav-links">
+                <a href="#home">Home</a>
+                <a href="#communities">Communities</a>
+                <a href="#internships">Internships</a>
+                <a href="#fyp">FYP Collaboration</a>
+                <a href="#accommodation">Accommodation</a>
+                <a href="#about">About</a>
+            </nav>
+
+            <div class="header-buttons">
+                <button class="btn btn-outline" onclick="openModal('loginModal')">
+                    Login
+                </button>
+
+                <button class="btn btn-primary" onclick="openModal('signupModal')">
+                    Sign Up
+                </button>
+            </div>
+
+        </div>
+    </header>
+
+
+    <!-- HOME PAGE -->
+    <main id="home">
+
+        <section class="hero">
+            <div class="hero-content">
+
+                <h1>
+                    Your Community.<br>
+                    Your Opportunities.<br>
+                    <span>Your HUB.</span>
+                </h1>
+
+                <p>
+                    Connect with students, professionals, entrepreneurs,
+                    and organizations. Share knowledge, find opportunities,
+                    and grow together in one community.
+                </p>
+
+                <div class="hero-buttons">
+                    <a href="#communities" class="btn btn-primary">
+                        Explore Communities
+                    </a>
+
+                    <a href="#internships" class="btn btn-outline">
+                        Find Opportunities
+                    </a>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- MAIN FEATURES -->
+        <section>
+            <div class="container">
+
+                <div class="section-title">
+                    <h2>Everything in One HUB</h2>
+                    <p>Find people, support, and opportunities that help you grow.</p>
+                </div>
+
+                <div class="card-grid">
+
+                    <div class="card">
+                        <img
+                            src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80"
+                            alt="Students spending time and working together">
+
+                        <div class="card-content">
+                            <h3>Communities</h3>
+                            <p>
+                                Join communities, share ideas, ask questions,
+                                and learn from people with similar interests.
+                            </p>
+                            <a href="#communities" class="btn btn-primary">
+                                Explore
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <img
+                            src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=800&q=80"
+                            alt="Professionals collaborating at work">
+
+                        <div class="card-content">
+                            <h3>Internships</h3>
+                            <p>
+                                Explore internship opportunities and take
+                                your first steps towards your career.
+                            </p>
+                            <a href="#internships" class="btn btn-primary">
+                                Find Internships
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <img
+                            src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=80"
+                            alt="Students collaborating on a project">
+
+                        <div class="card-content">
+                            <h3>FYP Collaboration</h3>
+                            <p>
+                                Find teammates, exchange ideas, and get help
+                                with your final-year project.
+                            </p>
+                            <a href="#fyp" class="btn btn-primary">
+                                Find Support
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <img
+                            src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80"
+                            alt="Student accommodation room">
+
+                        <div class="card-content">
+                            <h3>Accommodation</h3>
+                            <p>
+                                Help students moving to another city find
+                                suitable accommodation and roommates.
+                            </p>
+                            <a href="#accommodation" class="btn btn-primary">
+                                Find Accommodation
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <img
+                            src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=800&q=80"
+                            alt="Students attending a university event">
+
+                        <div class="card-content">
+                            <h3>Student Support</h3>
+                            <p>
+                                Ask questions about university life, studies,
+                                resources, and student experiences.
+                            </p>
+                            <a href="#communities" class="btn btn-primary">
+                                Get Support
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <img
+                            src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=800&q=80"
+                            alt="People discussing ideas together">
+
+                        <div class="card-content">
+                            <h3>Professional Network</h3>
+                            <p>
+                                Connect with people who can share useful
+                                experience, advice, and knowledge.
+                            </p>
+                            <a href="#about" class="btn btn-primary">
+                                Learn More
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+
+        <!-- PHOTO BANNER -->
+        <section class="photo-banner">
+            <div class="container">
+                <h2>Better Connections Start Here</h2>
+
+                <p>
+                    HUB brings students, professionals, entrepreneurs,
+                    and organizations together so they can support
+                    each other and discover new opportunities.
+                </p>
+
+                <button class="btn btn-orange" onclick="openModal('signupModal')">
+                    Become a Member
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+
+    <!-- COMMUNITIES PAGE -->
+    <section id="communities">
+
+        <div class="page-banner">
+            <h1>Explore Communities</h1>
+            <p>
+                Connect with people, exchange ideas, and find help
+                with university life, studies, and personal interests.
+            </p>
+        </div>
+
+        <div class="container" style="padding-top: 35px;">
+
+            <div class="search-row">
+                <input
+                    type="text"
+                    id="communitySearch"
+                    placeholder="Search communities..."
+                    oninput="filterCommunities()">
+
+                <select id="communityCategory" onchange="filterCommunities()">
+                    <option value="all">All Categories</option>
+                    <option value="students">Students</option>
+                    <option value="career">Career</option>
+                    <option value="projects">Projects</option>
+                    <option value="support">Student Support</option>
+                </select>
+
+                <button class="btn btn-primary" onclick="filterCommunities()">
+                    Search
+                </button>
+            </div>
+
+            <div class="card-grid" id="communityList"></div>
+
+        </div>
+    </section>
+
+
+    <!-- INTERNSHIPS PAGE -->
+    <section id="internships">
+
+        <div class="page-banner">
+            <h1>Internship Opportunities</h1>
+            <p>
+                Explore sample internship listings and discover
+                areas where you can build your skills.
+            </p>
+        </div>
+
+        <div class="container" style="padding-top: 35px;">
+
+            <div class="search-row">
+                <input
+                    type="text"
+                    id="internshipSearch"
+                    placeholder="Search job title or company..."
+                    oninput="filterInternships()">
+
+                <select id="internshipType" onchange="filterInternships()">
+                    <option value="all">All Types</option>
+                    <option value="Remote">Remote</option>
+                    <option value="On-site">On-site</option>
+                    <option value="Hybrid">Hybrid</option>
+                </select>
+
+                <button class="btn btn-primary" onclick="filterInternships()">
+                    Search
+                </button>
+            </div>
+
+            <div class="card-grid" id="internshipList"></div>
+
+            <p style="margin-top: 20px; color: #64748b;">
+                Note: These are sample listings for the project demonstration.
+                They are not verified live vacancies.
+            </p>
+
+        </div>
+    </section>
+
+
+    <!-- FYP COLLABORATION PAGE -->
+    <section id="fyp">
+
+        <div class="page-banner">
+            <h1>Final-Year Project Collaboration</h1>
+            <p>
+                Share your project idea, find teammates, and connect
+                with students who have similar interests.
+            </p>
+        </div>
+
+        <div class="container">
+
+            <div class="form-box">
+                <h2 style="margin-bottom: 20px;">Share Your Project</h2>
+
+                <div id="fypMessage" class="message"></div>
+
+                <form id="fypForm">
+
+                    <div class="form-group">
+                        <label for="projectTitle">Project Title</label>
+                        <input
+                            type="text"
+                            id="projectTitle"
+                            required
+                            placeholder="Enter your project title">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="projectCategory">Project Category</label>
+                        <select id="projectCategory" required>
+                            <option value="">Choose a category</option>
+                            <option>Business</option>
+                            <option>Web Development</option>
+                            <option>Artificial Intelligence</option>
+                            <option>Data Analytics</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="projectDescription">Project Description</label>
+                        <textarea
+                            id="projectDescription"
+                            required
+                            placeholder="Explain your project idea"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="projectSkills">Skills or Teammates Needed</label>
+                        <input
+                            type="text"
+                            id="projectSkills"
+                            placeholder="Example: HTML, research, data analysis">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="projectEmail">Contact Email</label>
+                        <input
+                            type="email"
+                            id="projectEmail"
+                            required
+                            placeholder="Enter your email">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Submit Project
+                    </button>
+
+                </form>
+            </div>
+
+            <div class="section-title">
+                <h2>Shared Project Ideas</h2>
+                <p>Sample ideas to show how students can collaborate through HUB.</p>
+            </div>
+
+            <div class="card-grid" id="projectList"></div>
+
+        </div>
+    </section>
+
+
+    <!-- ACCOMMODATION PAGE -->
+    <section id="accommodation">
+
+        <div class="page-banner">
+            <h1>Student Accommodation</h1>
+            <p>
+                Find accommodation options and connect with students
+                who are looking for a place to stay.
+            </p>
+        </div>
+
+        <div class="container" style="padding-top: 35px;">
+
+            <div class="search-row">
+                <input
+                    type="text"
+                    id="accommodationSearch"
+                    placeholder="Search by area or accommodation..."
+                    oninput="filterAccommodation()">
+
+                <select id="accommodationType" onchange="filterAccommodation()">
+                    <option value="all">All Types</option>
+                    <option value="Hostel">Hostel</option>
+                    <option value="Shared Room">Shared Room</option>
+                    <option value="Apartment">Apartment</option>
+                </select>
+
+                <button class="btn btn-primary" onclick="filterAccommodation()">
+                    Search
+                </button>
+            </div>
+
+            <div class="card-grid" id="accommodationList"></div>
+
+            <p style="margin-top: 20px; color: #64748b;">
+                Note: These are sample accommodation listings for demonstration.
+                Availability and details must be confirmed independently.
+            </p>
+
+        </div>
+    </section>
+
+
+    <!-- ABOUT PAGE -->
+    <section id="about">
+
+        <div class="container">
+
+            <div class="about-layout">
+
+                <div>
+                    <img
+                        src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1200&q=85"
+                        alt="University students learning together">
+                </div>
+
+                <div class="about-text">
+                    <h2>About HUB</h2>
+
+                    <p>
+                        HUB is a proposed community platform designed
+                        to bring students, professionals, entrepreneurs,
+                        and organizations together in one place.
+                    </p>
+
+                    <p>
+                        Students can use HUB to find study support,
+                        share final-year project ideas, explore internship
+                        opportunities, and search for accommodation.
+                    </p>
+
+                    <p>
+                        The main purpose of HUB is to make communication
+                        easier and help people learn from one another.
+                    </p>
+
+                    <button class="btn btn-primary" onclick="openModal('signupModal')">
+                        Join HUB
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- FOOTER -->
+    <footer>
+
+        <div class="container">
+
+            <!-- NEW PROFESSIONAL FOOTER LOGO -->
+            <div class="footer-brand">
+                <a href="#home" class="logo" aria-label="HUB Home">
+                    <span class="logo-icon">H</span>
+
+                    <span class="logo-text">
+                        <span>HUB.</span>
+                        <small>CONNECT • GROW</small>
+                    </span>
+                </a>
+            </div>
+
+            <p>Connect. Learn. Grow.</p>
+
+            <p>
+                A proposed platform for students, professionals,
+                entrepreneurs, and organizations.
+            </p>
+
+            <p>&copy; 2026 HUB Project. All rights reserved.</p>
+
+        </div>
+
+    </footer>
+
+
+    <!-- LOGIN MODAL -->
+    <div class="modal" id="loginModal">
+
+        <div class="modal-content">
+
+            <button class="close-modal" onclick="closeModal('loginModal')">
+                &times;
+            </button>
+
+            <h2>Login to HUB</h2>
+
+            <div id="loginMessage" class="message"></div>
+
+            <form id="loginForm">
+
+                <div class="form-group">
+                    <label for="loginEmail">Email Address</label>
+                    <input
+                        type="email"
+                        id="loginEmail"
+                        required
+                        placeholder="Enter your email">
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input
+                        type="password"
+                        id="loginPassword"
+                        required
+                        placeholder="Enter your password">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    Login
+                </button>
+
+            </form>
+
+            <p class="modal-note">
+                Don't have an account?
+                <button onclick="switchModal('loginModal', 'signupModal')">
+                    Sign Up
+                </button>
+            </p>
+
+            <p style="font-size: 12px; color: #64748b; margin-top: 12px;">
+                Demonstration only. This form does not authenticate users.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- SIGNUP MODAL -->
+    <div class="modal" id="signupModal">
+
+        <div class="modal-content">
+
+            <button class="close-modal" onclick="closeModal('signupModal')">
+                &times;
+            </button>
+
+            <h2>Create Your Account</h2>
+
+            <div id="signupMessage" class="message"></div>
+
+            <form id="signupForm">
+
+                <div class="form-group">
+                    <label for="signupName">Full Name</label>
+                    <input
+                        type="text"
+                        id="signupName"
+                        required
+                        placeholder="Enter your full name">
+                </div>
+
+                <div class="form-group">
+                    <label for="signupEmail">Email Address</label>
+                    <input
+                        type="email"
+                        id="signupEmail"
+                        required
+                        placeholder="Enter your email">
+                </div>
+
+                <div class="form-group">
+                    <label for="signupRole">I am a</label>
+                    <select id="signupRole" required>
+                        <option value="">Choose your role</option>
+                        <option>Student</option>
+                        <option>Professional</option>
+                        <option>Entrepreneur</option>
+                        <option>Organization</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="signupPassword">Password</label>
+                    <input
+                        type="password"
+                        id="signupPassword"
+                        required
+                        minlength="6"
+                        placeholder="At least 6 characters">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    Create Account
+                </button>
+
+            </form>
+
+            <p class="modal-note">
+                Already have an account?
+                <button onclick="switchModal('signupModal', 'loginModal')">
+                    Login
+                </button>
+            </p>
+
+            <p style="font-size: 12px; color: #64748b; margin-top: 12px;">
+                Demonstration only. Account information is not saved to a server.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <script>
+        // SAMPLE COMMUNITY DATA
+        const communities = [
+            {
+                name: "University Students",
+                category: "students",
+                description: "Connect with students and discuss university life.",
+                image: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                name: "Career Guidance",
+                category: "career",
+                description: "Share career advice, CV tips, and interview preparation.",
+                image: "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                name: "FYP Support",
+                category: "projects",
+                description: "Find project partners and exchange final-year project ideas.",
+                image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                name: "Outstation Student Help",
+                category: "support",
+                description: "Discuss accommodation, transport, and settling into a new city.",
+                image: "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                name: "Business and Entrepreneurship",
+                category: "career",
+                description: "Share business ideas and learn from other entrepreneurs.",
+                image: "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                name: "Study and Learning",
+                category: "students",
+                description: "Help one another prepare for exams and understand concepts.",
+                image: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=800&q=80"
+            }
+        ];
+
+
+        // SAMPLE INTERNSHIP DATA
+        const internships = [
+            {
+                title: "Business Analyst Intern",
+                company: "Sample Business Company",
+                type: "Hybrid",
+                description: "Learn about business research, reports, and data analysis.",
+                image: "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Web Development Intern",
+                company: "Sample Technology Company",
+                type: "Remote",
+                description: "Practice HTML, CSS, JavaScript, and website development.",
+                image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Marketing Intern",
+                company: "Sample Marketing Agency",
+                type: "On-site",
+                description: "Learn about marketing campaigns, content, and customer research.",
+                image: "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Data Analytics Intern",
+                company: "Sample Analytics Company",
+                type: "Remote",
+                description: "Explore data, prepare reports, and identify useful patterns.",
+                image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Human Resources Intern",
+                company: "Sample HR Company",
+                type: "Hybrid",
+                description: "Learn about recruitment, employee support, and HR processes.",
+                image: "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Graphic Design Intern",
+                company: "Sample Creative Studio",
+                type: "On-site",
+                description: "Assist with visual design, branding, and creative projects.",
+                image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80"
+            }
+        ];
+
+
+        // SAMPLE ACCOMMODATION DATA
+        const accommodations = [
+            {
+                title: "Student Hostel",
+                area: "University Road",
+                type: "Hostel",
+                description: "A sample hostel listing for students looking for accommodation.",
+                image: "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Shared Student Room",
+                area: "Gulshan",
+                type: "Shared Room",
+                description: "A sample shared-room listing for students who prefer sharing costs.",
+                image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Student Apartment",
+                area: "Johar",
+                type: "Apartment",
+                description: "A sample apartment listing for students seeking more space.",
+                image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Shared Hostel Room",
+                area: "Saddar",
+                type: "Shared Room",
+                description: "A sample shared accommodation option near city facilities.",
+                image: "https://images.unsplash.com/photo-1560185008-b033106af5c3?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Student Residence",
+                area: "North Nazimabad",
+                type: "Hostel",
+                description: "A sample student residence listing for demonstration.",
+                image: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Shared Apartment",
+                area: "Clifton",
+                type: "Apartment",
+                description: "A sample shared-apartment listing for students.",
+                image: "https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80"
+            }
+        ];
+
+
+        // SAMPLE FYP PROJECTS
+        let projects = [
+            {
+                title: "Student Community Platform",
+                category: "Web Development",
+                description: "A website that connects students for learning and support.",
+                skills: "HTML, CSS, JavaScript"
+            },
+            {
+                title: "Business Sales Dashboard",
+                category: "Data Analytics",
+                description: "A dashboard that helps businesses understand their sales.",
+                skills: "Excel, Power BI, Data Analysis"
+            },
+            {
+                title: "Online Learning Support",
+                category: "Business",
+                description: "A platform for students to share educational resources.",
+                skills: "Research, Communication, Web Design"
+            }
+        ];
+
+
+        // CREATE A CARD
+        function createCard(title, description, image, extraText, buttonText, buttonAction) {
+            return `
+                <div class="card">
+                    <img src="${image}" alt="${title}">
+
+                    <div class="card-content">
+                        <h3>${title}</h3>
+                        <p>${description}</p>
+
+                        ${extraText ? `<p><strong>${extraText}</strong></p>` : ""}
+
+                        ${buttonText ? `<button class="btn btn-primary" onclick="${buttonAction}">${buttonText}</button>` : ""}
+                    </div>
+                </div>
+            `;
+        }
+
+
+        // DISPLAY COMMUNITIES
+        function displayCommunities(list) {
+            const communityList = document.getElementById("communityList");
+
+            if (list.length === 0) {
+                communityList.innerHTML =
+                    '<p class="empty-message">No communities found. Try another search.</p>';
+                return;
+            }
+
+            communityList.innerHTML = list.map(function(community) {
+                return createCard(
+                    community.name,
+                    community.description,
+                    community.image,
+                    "Category: " + community.category,
+                    "Join Community",
+                    "openModal('signupModal')"
+                );
+            }).join("");
+        }
+
+
+        // FILTER COMMUNITIES
+        function filterCommunities() {
+            const searchText = document.getElementById("communitySearch").value.toLowerCase();
+            const category = document.getElementById("communityCategory").value;
+
+            const filtered = communities.filter(function(community) {
+                const matchesSearch =
+                    community.name.toLowerCase().includes(searchText) ||
+                    community.description.toLowerCase().includes(searchText);
+
+                const matchesCategory =
+                    category === "all" || community.category === category;
+
+                return matchesSearch && matchesCategory;
+            });
+
+            displayCommunities(filtered);
+        }
+
+
+        // DISPLAY INTERNSHIPS
+        function displayInternships(list) {
+            const internshipList = document.getElementById("internshipList");
+
+            if (list.length === 0) {
+                internshipList.innerHTML =
+                    '<p class="empty-message">No internships found. Try another search.</p>';
+                return;
+            }
+
+            internshipList.innerHTML = list.map(function(internship) {
+                return createCard(
+                    internship.title,
+                    internship.description,
+                    internship.image,
+                    internship.company + " | " + internship.type,
+                    "Apply / Sign Up",
+                    "openModal('signupModal')"
+                );
+            }).join("");
+        }
+
+
+        // FILTER INTERNSHIPS
+        function filterInternships() {
+            const searchText = document.getElementById("internshipSearch").value.toLowerCase();
+            const type = document.getElementById("internshipType").value;
+
+            const filtered = internships.filter(function(internship) {
+                const matchesSearch =
+                    internship.title.toLowerCase().includes(searchText) ||
+                    internship.company.toLowerCase().includes(searchText) ||
+                    internship.description.toLowerCase().includes(searchText);
+
+                const matchesType =
+                    type === "all" || internship.type === type;
+
+                return matchesSearch && matchesType;
+            });
+
+            displayInternships(filtered);
+        }
+
+
+        // DISPLAY ACCOMMODATION
+        function displayAccommodation(list) {
+            const accommodationList = document.getElementById("accommodationList");
+
+            if (list.length === 0) {
+                accommodationList.innerHTML =
+                    '<p class="empty-message">No accommodation listings found. Try another search.</p>';
+                return;
+            }
+
+            accommodationList.innerHTML = list.map(function(place) {
+                return createCard(
+                    place.title,
+                    place.description,
+                    place.image,
+                    place.area + " | " + place.type,
+                    "Contact / Sign Up",
+                    "openModal('signupModal')"
+                );
+            }).join("");
+        }
+
+
+        // FILTER ACCOMMODATION
+        function filterAccommodation() {
+            const searchText = document.getElementById("accommodationSearch").value.toLowerCase();
+            const type = document.getElementById("accommodationType").value;
+
+            const filtered = accommodations.filter(function(place) {
+                const matchesSearch =
+                    place.title.toLowerCase().includes(searchText) ||
+                    place.area.toLowerCase().includes(searchText) ||
+                    place.description.toLowerCase().includes(searchText);
+
+                const matchesType =
+                    type === "all" || place.type === type;
+
+                return matchesSearch && matchesType;
+            });
+
+            displayAccommodation(filtered);
+        }
+
+
+        // DISPLAY FYP PROJECTS
+        function displayProjects() {
+            const projectList = document.getElementById("projectList");
+
+            projectList.innerHTML = projects.map(function(project) {
+                return `
+                    <div class="card">
+                        <div class="card-content">
+                            <h3>${escapeHTML(project.title)}</h3>
+
+                            <p>${escapeHTML(project.description)}</p>
+
+                            <p>
+                                <strong>Category:</strong>
+                                ${escapeHTML(project.category)}
+                            </p>
+
+                            <p>
+                                <strong>Skills:</strong>
+                                ${escapeHTML(project.skills || "Not specified")}
+                            </p>
+
+                            <button class="btn btn-primary" onclick="openModal('signupModal')">
+                                Connect
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+
+        // KEEP USER INPUT AS TEXT
+        function escapeHTML(text) {
+            return String(text).replace(/[&<>"']/g, function(character) {
+                const characters = {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#039;"
+                };
+
+                return characters[character];
+            });
+        }
+
+
+        // SUBMIT FYP FORM
+        document.getElementById("fypForm").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const title = document.getElementById("projectTitle").value.trim();
+            const category = document.getElementById("projectCategory").value;
+            const description = document.getElementById("projectDescription").value.trim();
+            const skills = document.getElementById("projectSkills").value.trim();
+            const email = document.getElementById("projectEmail").value.trim();
+
+            if (!title || !category || !description || !email) {
+                showMessage("fypMessage", "Please complete all required fields.");
+                return;
+            }
+
+            projects.unshift({
+                title: title,
+                category: category,
+                description: description,
+                skills: skills || "Not specified"
+            });
+
+            displayProjects();
+
+            showMessage("fypMessage", "Your project has been added to this page.");
+
+            document.getElementById("fypForm").reset();
+        });
+
+
+        // SHOW FORM MESSAGES
+        function showMessage(elementId, message) {
+            const messageBox = document.getElementById(elementId);
+
+            messageBox.textContent = message;
+            messageBox.style.display = "block";
+        }
+
+
+        // OPEN A MODAL
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = "flex";
+        }
+
+
+        // CLOSE A MODAL
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = "none";
+        }
+
+
+        // SWITCH BETWEEN LOGIN AND SIGNUP
+        function switchModal(closeId, openId) {
+            closeModal(closeId);
+            openModal(openId);
+        }
+
+
+        // CLOSE MODAL WHEN CLICKING OUTSIDE IT
+        window.addEventListener("click", function(event) {
+            if (event.target.classList.contains("modal")) {
+                event.target.style.display = "none";
+            }
+        });
+
+
+        // SIGNUP FORM DEMONSTRATION
+        document.getElementById("signupForm").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const name = document.getElementById("signupName").value.trim();
+            const email = document.getElementById("signupEmail").value.trim();
+            const role = document.getElementById("signupRole").value;
+            const password = document.getElementById("signupPassword").value;
+
+            if (!name || !email || !role || password.length < 6) {
+                showMessage("signupMessage", "Please complete the form correctly.");
+                return;
+            }
+
+            showMessage(
+                "signupMessage",
+                "Thank you, " + name + "! Your demonstration form has been submitted."
+            );
+
+            document.getElementById("signupForm").reset();
+        });
+
+
+        // LOGIN FORM DEMONSTRATION
+        document.getElementById("loginForm").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const email = document.getElementById("loginEmail").value.trim();
+            const password = document.getElementById("loginPassword").value;
+
+            if (!email || !password) {
+                showMessage("loginMessage", "Please enter your email and password.");
+                return;
+            }
+
+            showMessage(
+                "loginMessage",
+                "This is a frontend demonstration. A real login system needs a backend."
+            );
+        });
+
+
+        // DISPLAY SAMPLE DATA WHEN THE PAGE LOADS
+        displayCommunities(communities);
+        displayInternships(internships);
+        displayAccommodation(accommodations);
+        displayProjects();
+    </script>
+
+</body>
+</html>
